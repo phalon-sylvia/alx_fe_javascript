@@ -29,6 +29,12 @@
   <input type="file" accept=".json" onchange="importFromJsonFile(event)" />
   <button onclick="exportToJson()">Export Quotes</button>
 
+  <!-- Sync status and manual sync -->
+  <div id="syncArea">
+    <button id="syncNow">Sync Now</button>
+    <div id="syncStatus" aria-live="polite"></div>
+  </div>
+
   <script src="script.js"></script>
 </body>
 </html>

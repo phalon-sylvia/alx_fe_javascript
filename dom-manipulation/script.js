@@ -24,6 +24,11 @@ function populateCategories() {
   const filter = document.getElementById("categoryFilter");
   const categories = [...new Set(quotes.map(q => q.category))];
   
+  if (!filter) return;
+
+  // preserve previously selected value (from DOM or localStorage)
+  const prev = filter.value || localStorage.getItem('lastCategoryFilter') || 'all';
+
   filter.innerHTML = '<option value="all">All Categories</option>';
   categories.forEach(category => {
     const option = document.createElement("option");
@@ -31,6 +36,13 @@ function populateCategories() {
     option.textContent = category;
     filter.appendChild(option);
   });
+
+  // restore selection if it exists in options
+  if ([...filter.options].some(o => o.value === prev)) {
+    filter.value = prev;
+  } else {
+    filter.value = 'all';
+  }
 }
 
 // Show a random quote
@@ -77,8 +89,8 @@ function displayQuotes(filterCategory = "all") {
 // Add a new quote from the form
 function addQuote(e) {
   if (e) e.preventDefault();
-  const textEl = document.getElementById("quoteText");
-  const catEl = document.getElementById("quoteCategory");
+  const textEl = document.getElementById("quoteText") || document.getElementById('newQuoteText');
+  const catEl = document.getElementById("quoteCategory") || document.getElementById('newQuoteCategory');
   if (!textEl || !catEl) return;
   const text = textEl.value.trim();
   const category = catEl.value.trim() || "Uncategorized";
@@ -86,7 +98,9 @@ function addQuote(e) {
   quotes.push({ text, category });
   saveQuotes();
   populateCategories();
-  displayQuotes(document.getElementById("categoryFilter")?.value || "all");
+  // keep current filter selection if possible
+  const current = document.getElementById('categoryFilter')?.value || localStorage.getItem('lastCategoryFilter') || 'all';
+  displayQuotes(current);
   textEl.value = "";
   catEl.value = "";
 }
@@ -104,6 +118,15 @@ function handleFilterChange() {
   const filter = document.getElementById("categoryFilter");
   if (!filter) return;
   displayQuotes(filter.value);
+}
+
+// Called by onchange attribute in HTML and programmatically to save/restore
+function filterQuotes() {
+  const filter = document.getElementById('categoryFilter');
+  if (!filter) return;
+  const val = filter.value;
+  localStorage.setItem('lastCategoryFilter', val);
+  displayQuotes(val);
 }
 
 // Create Add Quote form if it's not present and wire it to addQuote
@@ -138,7 +161,72 @@ document.addEventListener("DOMContentLoaded", () => {
   const filter = document.getElementById("categoryFilter");
   if (filter) filter.addEventListener("change", handleFilterChange);
 
-  // Initialize UI
+  // restore last selected filter from localStorage after categories populated
   populateCategories();
-  displayQuotes();
+  const last = localStorage.getItem('lastCategoryFilter') || 'all';
+  if (filter && [...filter.options].some(o => o.value === last)) {
+    filter.value = last;
+  }
+  displayQuotes(filter ? filter.value : 'all');
+
+  // wire up sync UI
+  const syncBtn = document.getElementById('syncNow');
+  if (syncBtn) syncBtn.addEventListener('click', () => syncWithServer(true));
+
+  // start periodic sync (every 60s)
+  startAutoSync();
 });
+
+// ---------------------- Server Sync & Conflict Resolution ----------------------
+const SERVER_URL = 'https://jsonplaceholder.typicode.com/posts?_limit=5';
+let pendingServerData = null;
+
+function mapServerPostsToQuotes(posts) {
+  return posts.map(p => ({ text: p.title || p.body || `Quote #${p.id}`, category: 'Server' }));
+}
+
+async function syncWithServer(manual = false) {
+  const status = document.getElementById('syncStatus');
+  try {
+    if (status) status.textContent = manual ? 'Syncing...' : 'Auto-syncing...';
+    const res = await fetch(SERVER_URL);
+    if (!res.ok) throw new Error('Network response not ok');
+    const data = await res.json();
+    const serverQuotes = mapServerPostsToQuotes(data);
+
+    // simple conflict detection: compare stringified arrays
+    const localSerialized = JSON.stringify(quotes);
+    const serverSerialized = JSON.stringify(serverQuotes);
+    if (localSerialized !== serverSerialized) {
+      // server data differs — request user's choice, server takes precedence by default
+      pendingServerData = serverQuotes;
+      if (status) {
+        status.innerHTML = `Server updates available. <button id="acceptServer">Accept Server</button> <button id="keepLocal">Keep Local</button>`;
+        document.getElementById('acceptServer').addEventListener('click', () => {
+          quotes = pendingServerData;
+          pendingServerData = null;
+          saveQuotes();
+          populateCategories();
+          const cur = document.getElementById('categoryFilter')?.value || localStorage.getItem('lastCategoryFilter') || 'all';
+          displayQuotes(cur);
+          if (status) status.textContent = 'Server changes applied.';
+        });
+        document.getElementById('keepLocal').addEventListener('click', () => {
+          pendingServerData = null;
+          if (status) status.textContent = 'Kept local changes.';
+        });
+      }
+    } else {
+      if (status) status.textContent = manual ? 'Already up-to-date.' : '';
+    }
+  } catch (err) {
+    if (status) status.textContent = 'Sync failed: ' + err.message;
+  }
+}
+
+function startAutoSync() {
+  // initial sync (non-manual)
+  syncWithServer(false);
+  // periodic
+  setInterval(() => syncWithServer(false), 60000);
+}
