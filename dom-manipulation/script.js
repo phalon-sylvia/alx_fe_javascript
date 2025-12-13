@@ -274,6 +274,8 @@ async function syncQuotes() {
     await postQuotesToServer().catch(err => { throw err; });
     if (status) status.textContent = 'Fetching updates from server...';
     await syncWithServer(true);
+    if (status) status.textContent = 'Quotes synced with server!';
+    try { alert('Quotes synced with server!'); } catch(e) { /* ignore */ }
   } catch (err) {
     if (status) status.textContent = 'Sync failed: ' + err.message;
     throw err;
