@@ -128,8 +128,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const randomBtn = document.getElementById("randomBtn");
   if (randomBtn) randomBtn.addEventListener("click", showRandomQuote);
 
-  // also listen for the "Show New Quote" button if present (test may expect this id)
-  const showNewBtn = document.getElementById("showNewQuote");
+  // also listen for the "Show New Quote" button if present (support multiple possible ids)
+  const showNewBtn = document.getElementById("newQuote") || document.getElementById("showNewQuote") || document.getElementById("randomBtn");
   if (showNewBtn) showNewBtn.addEventListener("click", showRandomQuote);
 
   const form = document.getElementById("addQuoteForm");
