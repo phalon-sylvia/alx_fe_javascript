@@ -8,14 +8,26 @@
 <body>
   <h1>Dynamic Quote Generator</h1>
 
-  <div id="quoteDisplay"></div>
+  <!-- Filter Quotes by Category -->
+  <label for="categoryFilter">Filter by Category:</label>
+  <select id="categoryFilter" onchange="filterQuotes()">
+    <option value="all">All Categories</option>
+  </select>
 
+  <!-- Display Quotes -->
+  <div id="quoteDisplay"></div>
   <button id="newQuote">Show New Quote</button>
 
+  <!-- Add New Quote -->
   <h3>Add a new quote</h3>
   <input id="newQuoteText" type="text" placeholder="Enter a new quote" />
   <input id="newQuoteCategory" type="text" placeholder="Enter quote category" />
   <button onclick="addQuote()">Add Quote</button>
+
+  <!-- JSON Import/Export -->
+  <h3>Import/Export Quotes</h3>
+  <input type="file" accept=".json" onchange="importFromJsonFile(event)" />
+  <button onclick="exportToJson()">Export Quotes</button>
 
   <script src="script.js"></script>
 </body>
