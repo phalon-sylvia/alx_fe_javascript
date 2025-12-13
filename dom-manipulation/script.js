@@ -14,6 +14,9 @@ function loadQuotes() {
 }
 loadQuotes();
 
+// currently selected category (persisted)
+let selectedCategory = localStorage.getItem('lastCategoryFilter') || 'all';
+
 // Save quotes to localStorage
 function saveQuotes() {
   localStorage.setItem("quotes", JSON.stringify(quotes));
@@ -26,8 +29,8 @@ function populateCategories() {
   
   if (!filter) return;
 
-  // preserve previously selected value (from DOM or localStorage)
-  const prev = filter.value || localStorage.getItem('lastCategoryFilter') || 'all';
+  // preserve previously selected value (from `selectedCategory`, DOM, or localStorage)
+  const prev = selectedCategory || filter.value || localStorage.getItem('lastCategoryFilter') || 'all';
 
   filter.innerHTML = '<option value="all">All Categories</option>';
   categories.forEach(category => {
@@ -98,8 +101,8 @@ function addQuote(e) {
   quotes.push({ text, category });
   saveQuotes();
   populateCategories();
-  // keep current filter selection if possible
-  const current = document.getElementById('categoryFilter')?.value || localStorage.getItem('lastCategoryFilter') || 'all';
+  // keep current filter selection if possible (use selectedCategory)
+  const current = selectedCategory || 'all';
   displayQuotes(current);
   textEl.value = "";
   catEl.value = "";
@@ -110,14 +113,16 @@ function deleteQuote(index) {
   quotes.splice(index, 1);
   saveQuotes();
   populateCategories();
-  displayQuotes(document.getElementById("categoryFilter")?.value || "all");
+  displayQuotes(selectedCategory || 'all');
 }
 
 // Filter handler
 function handleFilterChange() {
   const filter = document.getElementById("categoryFilter");
   if (!filter) return;
-  displayQuotes(filter.value);
+  selectedCategory = filter.value;
+  localStorage.setItem('lastCategoryFilter', selectedCategory);
+  displayQuotes(selectedCategory);
 }
 
 // Called by onchange attribute in HTML and programmatically to save/restore
@@ -125,8 +130,9 @@ function filterQuotes() {
   const filter = document.getElementById('categoryFilter');
   if (!filter) return;
   const val = filter.value;
-  localStorage.setItem('lastCategoryFilter', val);
-  displayQuotes(val);
+  selectedCategory = val;
+  localStorage.setItem('lastCategoryFilter', selectedCategory);
+  displayQuotes(selectedCategory);
 }
 
 // Create Add Quote form if it's not present and wire it to addQuote
@@ -164,10 +170,12 @@ document.addEventListener("DOMContentLoaded", () => {
   // restore last selected filter from localStorage after categories populated
   populateCategories();
   const last = localStorage.getItem('lastCategoryFilter') || 'all';
-  if (filter && [...filter.options].some(o => o.value === last)) {
-    filter.value = last;
+  // set selectedCategory from storage (or existing variable)
+  selectedCategory = selectedCategory || last;
+  if (filter && [...filter.options].some(o => o.value === selectedCategory)) {
+    filter.value = selectedCategory;
   }
-  displayQuotes(filter ? filter.value : 'all');
+  displayQuotes(selectedCategory || (filter ? filter.value : 'all'));
 
   // wire up sync UI
   const syncBtn = document.getElementById('syncNow');
