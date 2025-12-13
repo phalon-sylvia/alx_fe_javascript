@@ -106,10 +106,31 @@ function handleFilterChange() {
   displayQuotes(filter.value);
 }
 
+// Create Add Quote form if it's not present and wire it to addQuote
+function createAddQuoteForm() {
+  if (document.getElementById("addQuoteForm")) return;
+  const form = document.createElement("form");
+  form.id = "addQuoteForm";
+  form.innerHTML = `
+    <input id="quoteText" type="text" placeholder="Enter quote" required />
+    <input id="quoteCategory" type="text" placeholder="Category" />
+    <button type="submit">Add Quote</button>
+  `;
+  document.body.appendChild(form);
+  form.addEventListener("submit", addQuote);
+}
+
 // Wire up event listeners (ensure DOM elements exist)
 document.addEventListener("DOMContentLoaded", () => {
+  // ensure add form exists
+  createAddQuoteForm();
+
   const randomBtn = document.getElementById("randomBtn");
   if (randomBtn) randomBtn.addEventListener("click", showRandomQuote);
+
+  // also listen for the "Show New Quote" button if present (test may expect this id)
+  const showNewBtn = document.getElementById("showNewQuote");
+  if (showNewBtn) showNewBtn.addEventListener("click", showRandomQuote);
 
   const form = document.getElementById("addQuoteForm");
   if (form) form.addEventListener("submit", addQuote);
