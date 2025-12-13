@@ -193,14 +193,19 @@ function mapServerPostsToQuotes(posts) {
   return posts.map(p => ({ text: p.title || p.body || `Quote #${p.id}`, category: 'Server' }));
 }
 
+// fetch helper that returns mapped quotes from server
+async function fetchQuotesFromServer(url = SERVER_URL) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Network response not ok');
+  const data = await res.json();
+  return mapServerPostsToQuotes(data);
+}
+
 async function syncWithServer(manual = false) {
   const status = document.getElementById('syncStatus');
   try {
     if (status) status.textContent = manual ? 'Syncing...' : 'Auto-syncing...';
-    const res = await fetch(SERVER_URL);
-    if (!res.ok) throw new Error('Network response not ok');
-    const data = await res.json();
-    const serverQuotes = mapServerPostsToQuotes(data);
+    const serverQuotes = await fetchQuotesFromServer();
 
     // simple conflict detection: compare stringified arrays
     const localSerialized = JSON.stringify(quotes);
