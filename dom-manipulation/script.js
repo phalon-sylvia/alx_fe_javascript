@@ -179,7 +179,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // wire up sync UI
   const syncBtn = document.getElementById('syncNow');
-  if (syncBtn) syncBtn.addEventListener('click', () => syncWithServer(true));
+  if (syncBtn) syncBtn.addEventListener('click', () => syncQuotes());
   const pushBtn = document.getElementById('pushNow');
   if (pushBtn) pushBtn.addEventListener('click', () => postQuotesToServer().catch(()=>{}));
 
@@ -265,3 +265,20 @@ function startAutoSync() {
   // periodic
   setInterval(() => syncWithServer(false), 60000);
 }
+
+// High-level sync: push local changes then pull server updates.
+async function syncQuotes() {
+  const status = document.getElementById('syncStatus');
+  try {
+    if (status) status.textContent = 'Syncing: pushing local changes...';
+    await postQuotesToServer().catch(err => { throw err; });
+    if (status) status.textContent = 'Fetching updates from server...';
+    await syncWithServer(true);
+  } catch (err) {
+    if (status) status.textContent = 'Sync failed: ' + err.message;
+    throw err;
+  }
+}
+
+// expose for manual invocation in console/tests
+window.syncQuotes = syncQuotes;
