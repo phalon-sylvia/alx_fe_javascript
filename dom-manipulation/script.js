@@ -180,6 +180,8 @@ document.addEventListener("DOMContentLoaded", () => {
   // wire up sync UI
   const syncBtn = document.getElementById('syncNow');
   if (syncBtn) syncBtn.addEventListener('click', () => syncWithServer(true));
+  const pushBtn = document.getElementById('pushNow');
+  if (pushBtn) pushBtn.addEventListener('click', () => postQuotesToServer().catch(()=>{}));
 
   // start periodic sync (every 60s)
   startAutoSync();
@@ -199,6 +201,26 @@ async function fetchQuotesFromServer(url = SERVER_URL) {
   if (!res.ok) throw new Error('Network response not ok');
   const data = await res.json();
   return mapServerPostsToQuotes(data);
+}
+
+// Post local quotes to server (mock API). Returns server response JSON.
+async function postQuotesToServer(url = 'https://jsonplaceholder.typicode.com/posts') {
+  const status = document.getElementById('syncStatus');
+  try {
+    if (status) status.textContent = 'Pushing changes...';
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ quotes })
+    });
+    if (!res.ok) throw new Error('Post failed');
+    const data = await res.json();
+    if (status) status.textContent = 'Push successful (id: ' + (data.id || '-') + ')';
+    return data;
+  } catch (err) {
+    if (status) status.textContent = 'Push failed: ' + err.message;
+    throw err;
+  }
 }
 
 async function syncWithServer(manual = false) {
